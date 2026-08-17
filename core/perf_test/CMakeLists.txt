@@ -1,6 +1,3 @@
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-# SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
-
 # Download google/benchmark if it was not found by find_package
 if(benchmark_FOUND)
   message(STATUS "Using google benchmark found in ${benchmark_DIR}")
@@ -59,25 +56,7 @@ macro(KOKKOS_ADD_BENCHMARK NAME)
   string(TIMESTAMP BENCHMARK_TIME "%Y-%m-%d_T%H-%M-%S" UTC)
   set(BENCHMARK_ARGS --benchmark_counters_tabular=true --benchmark_out=${BENCHMARK_NAME}_${BENCHMARK_TIME}.json)
 
-  # If we are on linux/mac, we automatically load a tool to track memory usage.
-  if((CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Darwin") AND (NOT KOKKOS_ENABLE_LARGE_MEM_TESTS
-                                                                                     )
-  )
-    if(NOT TARGET kokkoshwmtracker-tool)
-      kokkos_add_test_library(
-        kokkoshwmtracker-tool SHARED SOURCES ${KOKKOS_SOURCE_DIR}/core/unit_test/tools/memory-hwm-tool.cpp
-      )
-    endif()
-    add_test(NAME ${BENCHMARK_NAME} COMMAND ${BENCHMARK_NAME} ${BENCHMARK_ARGS})
-    add_dependencies(${BENCHMARK_NAME} kokkoshwmtracker-tool)
-    set_tests_properties(
-      ${BENCHMARK_NAME} PROPERTIES ENVIRONMENT_MODIFICATION
-                                   KOKKOS_TOOLS_LIBS=cmake_list_append:$<TARGET_FILE:kokkoshwmtracker-tool>
-    )
-  else()
-    add_test(NAME ${BENCHMARK_NAME} COMMAND ${BENCHMARK_NAME} ${BENCHMARK_ARGS})
-  endif()
-
+  add_test(NAME ${BENCHMARK_NAME} COMMAND ${BENCHMARK_NAME} ${BENCHMARK_ARGS})
 endmacro()
 
 # FIXME_OPENACC - temporarily disabled due to unimplemented features
@@ -104,6 +83,7 @@ set(BENCHMARK_SOURCES
     PerfTest_MallocFree.cpp
     PerfTest_Stream.cpp
     PerfTestMDRange_Stencil.cpp
+    PerfTest_TeamMDRange.cpp
     PerfTest_ViewAllocate.cpp
     PerfTest_ViewCopy_a123.cpp
     PerfTest_ViewCopy_b123.cpp
@@ -139,6 +119,8 @@ set(BENCHMARK_SOURCES
     PerfTest_ViewResize_8.cpp
     PerfTest_ViewResize_Raw.cpp
 )
+
+kokkos_add_benchmark(PerformanceTest_TeamMDRange SOURCES PerfTest_TeamMDRange.cpp)
 
 kokkos_add_benchmark(PerformanceTest_Benchmark SOURCES ${BENCHMARK_SOURCES})
 

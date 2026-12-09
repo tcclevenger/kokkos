@@ -120,16 +120,16 @@ struct TestMDRangePolicyCTAD {
       std::is_same_v<Kokkos::MDRangePolicy<Kokkos::Rank<std::size(a)>>,
                      decltype(Kokkos::MDRangePolicy(a, a, aa))>);
   static_assert(
-      std::is_same_v<Kokkos::MDRangePolicy<Kokkos::Rank<std::size(a)>>,
+      std::is_same_v<Kokkos::MDRangePolicy<Kokkos::DefaultExecutionSpace, Kokkos::Rank<std::size(a)>>,
                      decltype(Kokkos::MDRangePolicy(des, a, a))>);
   static_assert(
-      std::is_same_v<Kokkos::MDRangePolicy<Kokkos::Rank<std::size(a)>>,
+      std::is_same_v<Kokkos::MDRangePolicy<Kokkos::DefaultExecutionSpace, Kokkos::Rank<std::size(a)>>,
                      decltype(Kokkos::MDRangePolicy(notEs, a, a))>);
   static_assert(
-      std::is_same_v<Kokkos::MDRangePolicy<Kokkos::Rank<std::size(a)>>,
+      std::is_same_v<Kokkos::MDRangePolicy<Kokkos::DefaultExecutionSpace, Kokkos::Rank<std::size(a)>>,
                      decltype(Kokkos::MDRangePolicy(des, a, a, aa))>);
   static_assert(
-      std::is_same_v<Kokkos::MDRangePolicy<Kokkos::Rank<std::size(a)>>,
+      std::is_same_v<Kokkos::MDRangePolicy<Kokkos::DefaultExecutionSpace, Kokkos::Rank<std::size(a)>>,
                      decltype(Kokkos::MDRangePolicy(notEs, a, a, aa))>);
 
   static_assert(

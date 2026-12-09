@@ -196,6 +196,10 @@ auto TileSizeRecommended<ExecutionSpace>::get(Policy const& policy) {
 template <typename... Properties>
 class MDRangePolicy;
 
+namespace Impl {
+template <typename T, typename... Properties>
+class ImplMDRangePolicy;
+
 // Note: If MDRangePolicy has a primary template, implicit CTAD (deduction
 // guides) are generated -> MDRangePolicy<> by some compilers, which is
 // incorrect.  By making it a template specialization instead, no implicit CTAD
@@ -203,11 +207,13 @@ class MDRangePolicy;
 // specified (which is Rank<...>); otherwise, we'd get the static_assert
 // "Kokkos::Error: MD iteration pattern not defined".  This template
 // specialization uses <P, Properties...> in all places for correctness.
-template <typename P, typename... Properties>
-class MDRangePolicy<P, Properties...>
+template <ExecutionSpace ExecSpace, typename P, typename... Properties>
+class ImplMDRangePolicy<ExecSpace, P, Properties...>
     : public Kokkos::Impl::PolicyTraits<P, Properties...> {
  public:
   using traits          = Kokkos::Impl::PolicyTraits<P, Properties...>;
+  static_assert(std::same_as<typename traits::execution_type, ExecSpace>); // internal error, should be impossible
+
   using execution_space = typename traits::execution_space;
   using range_policy    = RangePolicy<P, Properties...>;
 
@@ -219,8 +225,11 @@ class MDRangePolicy<P, Properties...>
       MDRangePolicy<P, Properties...>;  // needed for is_execution_policy
                                         // interrogation
 
+  template <class T, class... OtherProperties>
+  friend class ImplMDRangePolicy;
+
   template <class... OtherProperties>
-  friend class MDRangePolicy;
+  friend class Kokkos::MDRangePolicy;
 
   static_assert(!std::is_void_v<typename traits::iteration_pattern>,
                 "Kokkos Error: MD iteration pattern not defined");
@@ -293,16 +302,16 @@ class MDRangePolicy<P, Properties...>
   KOKKOS_INLINE_FUNCTION point_type upper() const { return m_upper; }
   KOKKOS_INLINE_FUNCTION tile_type tile_size() const { return m_tile; }
 
-  MDRangePolicy() = default;
+  ImplMDRangePolicy() = default;
 
   template <typename LT, std::size_t LN, typename UT, std::size_t UN,
             typename TT = index_type, std::size_t TN = rank,
             typename = std::enable_if_t<std::is_integral_v<LT> &&
                                         std::is_integral_v<UT> &&
                                         std::is_integral_v<TT>>>
-  MDRangePolicy(const LT (&lower)[LN], const UT (&upper)[UN],
+  ImplMDRangePolicy(const LT (&lower)[LN], const UT (&upper)[UN],
                 const TT (&tile)[TN] = {})
-      : MDRangePolicy(
+      : ImplMDRangePolicy(
             Impl::to_array_potentially_narrowing<index_type, decltype(m_lower)>(
                 lower),
             Impl::to_array_potentially_narrowing<index_type, decltype(m_upper)>(
@@ -319,10 +328,10 @@ class MDRangePolicy<P, Properties...>
             typename = std::enable_if_t<std::is_integral_v<LT> &&
                                         std::is_integral_v<UT> &&
                                         std::is_integral_v<TT>>>
-  MDRangePolicy(const typename traits::execution_space& work_space,
+  ImplMDRangePolicy(const typename traits::execution_space& work_space,
                 const LT (&lower)[LN], const UT (&upper)[UN],
                 const TT (&tile)[TN] = {})
-      : MDRangePolicy(
+      : ImplMDRangePolicy(
             work_space,
             Impl::to_array_potentially_narrowing<index_type, decltype(m_lower)>(
                 lower),
@@ -338,11 +347,11 @@ class MDRangePolicy<P, Properties...>
   // NOTE: Keeping these two constructor despite the templated constructors
   // from Kokkos arrays for backwards compability to allow construction from
   // double-braced initializer lists.
-  MDRangePolicy(point_type const& lower, point_type const& upper,
+  ImplMDRangePolicy(point_type const& lower, point_type const& upper,
                 tile_type const& tile = tile_type{})
-      : MDRangePolicy(typename traits::execution_space(), lower, upper, tile) {}
+      : ImplMDRangePolicy(typename traits::execution_space(), lower, upper, tile) {}
 
-  MDRangePolicy(const typename traits::execution_space& work_space,
+  ImplMDRangePolicy(const typename traits::execution_space& work_space,
                 point_type const& lower, point_type const& upper,
                 tile_type const& tile = tile_type{})
       : m_space(work_space), m_lower(lower), m_upper(upper), m_tile(tile) {
@@ -351,18 +360,18 @@ class MDRangePolicy<P, Properties...>
 
   template <typename T, std::size_t NT = rank,
             typename = std::enable_if_t<std::is_integral_v<T>>>
-  MDRangePolicy(Kokkos::Array<T, rank> const& lower,
+  ImplMDRangePolicy(Kokkos::Array<T, rank> const& lower,
                 Kokkos::Array<T, rank> const& upper,
                 Kokkos::Array<T, NT> const& tile = Kokkos::Array<T, NT>{})
-      : MDRangePolicy(typename traits::execution_space(), lower, upper, tile) {}
+      : ImplMDRangePolicy(typename traits::execution_space(), lower, upper, tile) {}
 
   template <typename T, std::size_t NT = rank,
             typename = std::enable_if_t<std::is_integral_v<T>>>
-  MDRangePolicy(const typename traits::execution_space& work_space,
+  ImplMDRangePolicy(const typename traits::execution_space& work_space,
                 Kokkos::Array<T, rank> const& lower,
                 Kokkos::Array<T, rank> const& upper,
                 Kokkos::Array<T, NT> const& tile = Kokkos::Array<T, NT>{})
-      : MDRangePolicy(
+      : ImplMDRangePolicy(
             work_space,
             Impl::to_array_potentially_narrowing<index_type, decltype(m_lower)>(
                 lower),
@@ -371,9 +380,9 @@ class MDRangePolicy<P, Properties...>
             Impl::to_array_potentially_narrowing<index_type, decltype(m_tile)>(
                 tile)) {}
 
-  MDRangePolicy(const Impl::PolicyUpdate, const MDRangePolicy& other,
+  ImplMDRangePolicy(const Impl::PolicyUpdate, const ImplMDRangePolicy& other,
                 typename traits::execution_space space)
-      : MDRangePolicy(other) {
+      : ImplMDRangePolicy(other) {
     this->m_space = std::move(space);
     // Reset auto-tuned tiles if the execution space changes since the computed
     // tile size may be different
@@ -384,7 +393,7 @@ class MDRangePolicy<P, Properties...>
   }
 
   template <class... OtherProperties>
-  MDRangePolicy(const MDRangePolicy<OtherProperties...> p)
+  ImplMDRangePolicy(const ImplMDRangePolicy<OtherProperties...> p)
       : traits(p),  // base class may contain data such as desired occupancy
         m_space(p.m_space),
         m_lower(
@@ -596,6 +605,33 @@ class MDRangePolicy<P, Properties...>
   }
 };
 
+template <TeamHandle Handle, class... Properties>
+class ImplMDRangePolicy<Handle, Properties...> {
+  public:
+   using traits = typename Impl::PolicyTraits<Properties...>;
+    using index_type       = typename traits::index_type;
+
+};
+
+template <Kokkos::Experimental::ThreadHandle Handle, class... Properties>
+class ImplMDRangePolicy<Handle, Properties...> {
+  public:
+   using traits = typename Impl::PolicyTraits<Properties...>;
+    using index_type       = typename traits::index_type;
+
+};
+} // namespace Impl
+
+template <typename... Properties>
+class MDRangePolicy
+  : public Impl::ImplMDRangePolicy<typename Impl::PolicyTraits<Properties...>::execution_type, Properties...> {
+public:
+ using execution_type = typename Impl::PolicyTraits<Properties...>::execution_type;
+   using base_t = Impl::ImplMDRangePolicy<execution_type, Properties...>;
+  using base_t::base_t;
+};
+
+// Instances for the execution space specialization
 template <typename LT, size_t N, typename UT>
 MDRangePolicy(const LT (&)[N], const UT (&)[N]) -> MDRangePolicy<Rank<N>>;
 
@@ -609,17 +645,18 @@ MDRangePolicy(DefaultExecutionSpace const&, const LT (&)[N], const UT (&)[N])
 
 template <typename LT, size_t N, typename UT, typename TT, size_t TN>
 MDRangePolicy(DefaultExecutionSpace const&, const LT (&)[N], const UT (&)[N],
-              const TT (&)[TN]) -> MDRangePolicy<Rank<N>>;
+              const TT (&)[TN]) -> MDRangePolicy<DefaultExecutionSpace, Rank<N>>;
 
-template <typename ES, typename LT, size_t N, typename UT,
-          typename = std::enable_if_t<is_execution_space_v<ES>>>
-MDRangePolicy(ES const&, const LT (&)[N], const UT (&)[N])
-    -> MDRangePolicy<ES, Rank<N>>;
+template <Impl::ExecutionTypeConcept Exec, typename LT, size_t N, typename UT>
+requires (Kokkos::is_execution_space_v<Exec>) // temp until we have team/thread handle
+MDRangePolicy(Exec const&, const LT (&)[N], const UT (&)[N])
+    -> MDRangePolicy<Exec, Rank<N>>;
 
-template <typename ES, typename LT, size_t N, typename UT, typename TT,
-          size_t TN, typename = std::enable_if_t<is_execution_space_v<ES>>>
-MDRangePolicy(ES const&, const LT (&)[N], const UT (&)[N], const TT (&)[TN])
-    -> MDRangePolicy<ES, Rank<N>>;
+template <Impl::ExecutionTypeConcept Exec, typename LT, size_t N, typename UT, typename TT,
+          size_t TN>
+requires (Kokkos::is_execution_space_v<Exec>) // temp until we have team/thread handle
+MDRangePolicy(Exec const&, const LT (&)[N], const UT (&)[N], const TT (&)[TN])
+    -> MDRangePolicy<Exec, Rank<N>>;
 
 template <typename T, size_t N>
 MDRangePolicy(Array<T, N> const&, Array<T, N> const&) -> MDRangePolicy<Rank<N>>;
@@ -630,22 +667,22 @@ MDRangePolicy(Array<T, N> const&, Array<T, N> const&, Array<T, NT> const&)
 
 template <typename T, size_t N>
 MDRangePolicy(DefaultExecutionSpace const&, Array<T, N> const&,
-              Array<T, N> const&) -> MDRangePolicy<Rank<N>>;
+              Array<T, N> const&) -> MDRangePolicy<DefaultExecutionSpace, Rank<N>>;
 
 template <typename T, size_t N, size_t NT>
 MDRangePolicy(DefaultExecutionSpace const&, Array<T, N> const&,
               Array<T, N> const&, Array<T, NT> const&)
-    -> MDRangePolicy<Rank<N>>;
+    -> MDRangePolicy<DefaultExecutionSpace, Rank<N>>;
 
-template <typename ES, typename T, size_t N,
-          typename = std::enable_if_t<is_execution_space_v<ES>>>
-MDRangePolicy(ES const&, Array<T, N> const&, Array<T, N> const&)
-    -> MDRangePolicy<ES, Rank<N>>;
+template <Impl::ExecutionTypeConcept Exec, typename T, size_t N>
+requires (Kokkos::is_execution_space_v<Exec>) // temp until we have team/thread handle
+MDRangePolicy(Exec const&, Array<T, N> const&, Array<T, N> const&)
+    -> MDRangePolicy<Exec, Rank<N>>;
 
-template <typename ES, typename T, size_t N, size_t NT,
-          typename = std::enable_if_t<is_execution_space_v<ES>>>
-MDRangePolicy(ES const&, Array<T, N> const&, Array<T, N> const&,
-              Array<T, NT> const&) -> MDRangePolicy<ES, Rank<N>>;
+template <Impl::ExecutionTypeConcept Exec, typename T, size_t N, size_t NT>
+requires (Kokkos::is_execution_space_v<Exec>) // temp until we have team/thread handle
+MDRangePolicy(Exec const&, Array<T, N> const&, Array<T, N> const&,
+              Array<T, NT> const&) -> MDRangePolicy<Exec, Rank<N>>;
 
 }  // namespace Kokkos
 

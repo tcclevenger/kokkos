@@ -228,9 +228,6 @@ class ImplMDRangePolicy<ExecSpace, P, Properties...>
   template <class T, class... OtherProperties>
   friend class ImplMDRangePolicy;
 
-  template <class... OtherProperties>
-  friend class Kokkos::MDRangePolicy;
-
   static_assert(!std::is_void_v<typename traits::iteration_pattern>,
                 "Kokkos Error: MD iteration pattern not defined");
 

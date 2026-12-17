@@ -1058,6 +1058,10 @@ concept NonArrayInput =
        Impl::is_kokkos_array_v<std::remove_cvref_t<Args>>) ||
       ...);
 
+template <class T>
+concept IndexTypeConstraint =
+    std::integral<T> && std::same_as<std::common_type_t<T, int>, T>;
+
 // NOTE the comparison below is encapsulated to silent warnings about pointless
 // comparison of unsigned integer with zero
 template <class T>
@@ -1134,6 +1138,9 @@ template <unsigned N, Iterate OuterDir, Iterate InnerDir, typename TeamHandle,
           typename Index>
 struct TeamThreadMDRange<Rank<N, OuterDir, InnerDir>, TeamHandle, Index> {
   static_assert(N >= 2u, "Kokkos Error: TeamThreadMDRange requires rank >= 2");
+  static_assert(Impl::IndexTypeConstraint<Index>,
+                "Kokkos Error: TeamThreadMDRange index type must be an "
+                "integral type at least as wide as int");
 
   using NestLevelType  = int;
   using TeamHandleType = TeamHandle;
@@ -1218,7 +1225,7 @@ template <typename TeamHandle, typename... Args>
            Impl::PackTypesHaveSameSignedness<Args...>)
 KOKKOS_DEDUCTION_GUIDE TeamThreadMDRange(TeamHandle const&, Args&&...)
     -> TeamThreadMDRange<Rank<sizeof...(Args), Iterate::Default>, TeamHandle,
-                         std::common_type_t<std::remove_cvref_t<Args>...>>;
+                         std::common_type_t<std::remove_cvref_t<Args>..., int>>;
 
 template <typename TeamHandle, typename... Args>
   requires(Impl::NonArrayInput<Args...> &&
@@ -1233,7 +1240,7 @@ template <typename TeamHandle, size_t N, typename LT, typename UT>
 KOKKOS_DEDUCTION_GUIDE TeamThreadMDRange(TeamHandle const&, LT const (&)[N],
                                          UT const (&)[N])
     -> TeamThreadMDRange<Rank<N, Iterate::Default>, TeamHandle,
-                         std::common_type_t<LT, UT>>;
+                         std::common_type_t<LT, UT, int>>;
 
 template <typename TeamHandle, size_t N, typename LT, typename UT>
   requires(!Impl::TypesHaveSameSignedness<LT, UT>)
@@ -1245,7 +1252,8 @@ template <typename TeamHandle, size_t N, typename T>
 KOKKOS_DEDUCTION_GUIDE TeamThreadMDRange(TeamHandle const&,
                                          Kokkos::Array<T, N> const&,
                                          Kokkos::Array<T, N> const&)
-    -> TeamThreadMDRange<Rank<N, Iterate::Default>, TeamHandle, T>;
+    -> TeamThreadMDRange<Rank<N, Iterate::Default>, TeamHandle,
+                         std::common_type_t<T, int>>;
 
 template <typename Rank, typename TeamHandle, typename Index = int>
 struct ThreadVectorMDRange;
@@ -1255,6 +1263,9 @@ template <unsigned N, Iterate OuterDir, Iterate InnerDir, typename TeamHandle,
 struct ThreadVectorMDRange<Rank<N, OuterDir, InnerDir>, TeamHandle, Index> {
   static_assert(N >= 2u,
                 "Kokkos Error: ThreadVectorMDRange requires rank >= 2");
+  static_assert(Impl::IndexTypeConstraint<Index>,
+                "Kokkos Error: ThreadVectorMDRange index type must be an "
+                "integral type at least as wide as int");
 
   using NestLevelType  = int;
   using TeamHandleType = TeamHandle;
@@ -1338,8 +1349,9 @@ template <typename TeamHandle, typename... Args>
   requires((std::integral<std::remove_cvref_t<Args>> && ...) &&
            Impl::PackTypesHaveSameSignedness<Args...>)
 KOKKOS_DEDUCTION_GUIDE ThreadVectorMDRange(TeamHandle const&, Args&&...)
-    -> ThreadVectorMDRange<Rank<sizeof...(Args), Iterate::Default>, TeamHandle,
-                           std::common_type_t<std::remove_cvref_t<Args>...>>;
+    -> ThreadVectorMDRange<
+        Rank<sizeof...(Args), Iterate::Default>, TeamHandle,
+        std::common_type_t<std::remove_cvref_t<Args>..., int>>;
 
 template <typename TeamHandle, typename... Args>
   requires(Impl::NonArrayInput<Args...> &&
@@ -1354,7 +1366,7 @@ template <typename TeamHandle, size_t N, typename LT, typename UT>
 KOKKOS_DEDUCTION_GUIDE ThreadVectorMDRange(TeamHandle const&, LT const (&)[N],
                                            UT const (&)[N])
     -> ThreadVectorMDRange<Rank<N, Iterate::Default>, TeamHandle,
-                           std::common_type_t<LT, UT>>;
+                           std::common_type_t<LT, UT, int>>;
 
 template <typename TeamHandle, size_t N, typename LT, typename UT>
   requires(!Impl::TypesHaveSameSignedness<LT, UT>)
@@ -1366,7 +1378,8 @@ template <typename TeamHandle, size_t N, typename T>
 KOKKOS_DEDUCTION_GUIDE ThreadVectorMDRange(TeamHandle const&,
                                            Kokkos::Array<T, N> const&,
                                            Kokkos::Array<T, N> const&)
-    -> ThreadVectorMDRange<Rank<N, Iterate::Default>, TeamHandle, T>;
+    -> ThreadVectorMDRange<Rank<N, Iterate::Default>, TeamHandle,
+                           std::common_type_t<T, int>>;
 
 template <typename Rank, typename TeamHandle, typename Index = int>
 struct TeamVectorMDRange;
@@ -1375,6 +1388,9 @@ template <unsigned N, Iterate OuterDir, Iterate InnerDir, typename TeamHandle,
           typename Index>
 struct TeamVectorMDRange<Rank<N, OuterDir, InnerDir>, TeamHandle, Index> {
   static_assert(N >= 2u, "Kokkos Error: TeamVectorMDRange requires rank >= 2");
+  static_assert(Impl::IndexTypeConstraint<Index>,
+                "Kokkos Error: TeamVectorMDRange index type must be an "
+                "integral type at least as wide as int");
 
   using NestLevelType  = int;
   using TeamHandleType = TeamHandle;
@@ -1459,7 +1475,7 @@ template <typename TeamHandle, typename... Args>
            Impl::PackTypesHaveSameSignedness<Args...>)
 KOKKOS_DEDUCTION_GUIDE TeamVectorMDRange(TeamHandle const&, Args&&...)
     -> TeamVectorMDRange<Rank<sizeof...(Args), Iterate::Default>, TeamHandle,
-                         std::common_type_t<std::remove_cvref_t<Args>...>>;
+                         std::common_type_t<std::remove_cvref_t<Args>..., int>>;
 
 template <typename TeamHandle, typename... Args>
   requires(Impl::NonArrayInput<Args...> &&
@@ -1474,7 +1490,7 @@ template <typename TeamHandle, size_t N, typename LT, typename UT>
 KOKKOS_DEDUCTION_GUIDE TeamVectorMDRange(TeamHandle const&, LT const (&)[N],
                                          UT const (&)[N])
     -> TeamVectorMDRange<Rank<N, Iterate::Default>, TeamHandle,
-                         std::common_type_t<LT, UT>>;
+                         std::common_type_t<LT, UT, int>>;
 
 template <typename TeamHandle, size_t N, typename LT, typename UT>
   requires(!Impl::TypesHaveSameSignedness<LT, UT>)
@@ -1486,7 +1502,8 @@ template <typename TeamHandle, size_t N, typename T>
 KOKKOS_DEDUCTION_GUIDE TeamVectorMDRange(TeamHandle const&,
                                          Kokkos::Array<T, N> const&,
                                          Kokkos::Array<T, N> const&)
-    -> TeamVectorMDRange<Rank<N, Iterate::Default>, TeamHandle, T>;
+    -> TeamVectorMDRange<Rank<N, Iterate::Default>, TeamHandle,
+                         std::common_type_t<T, int>>;
 
 template <typename Rank, typename TeamHandle, typename Index, typename Lambda,
           typename ReducerValueType>

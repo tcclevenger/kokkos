@@ -26,6 +26,14 @@ struct TestTeamThreadMDRangeCTAD {
                          decltype(md_range)>);
     }
 
+    {
+      // short is promoted to int
+      Kokkos::TeamThreadMDRange md_range(team_handle, (short)0, (short)0);
+      static_assert(std::is_same_v<
+                    Kokkos::TeamThreadMDRange<Kokkos::Rank<2>, TeamHandle, int>,
+                    decltype(md_range)>);
+    }
+
     // Rank 3 TeamThreadMDRange
     {
       // All signed -> std::common_type_t<int, int64_t> -> int64_t
@@ -59,6 +67,16 @@ struct TestTeamThreadMDRangeCTAD {
               decltype(md_range)>);
     }
 
+    {
+      // C-style array constructor, short is promoted to int
+      short lower[5] = {0, 0, 0, 0, 0};
+      short upper[5] = {0, 0, 0, 0, 0};
+      Kokkos::TeamThreadMDRange md_range(team_handle, lower, upper);
+      static_assert(std::is_same_v<
+                    Kokkos::TeamThreadMDRange<Kokkos::Rank<5>, TeamHandle, int>,
+                    decltype(md_range)>);
+    }
+
     // Rank 6 TeamThreadMDRange
     {
       // C-style array constructor, mixed sign -> int
@@ -84,10 +102,13 @@ struct TestTeamThreadMDRangeCTAD {
 
     // Rank 8 TeamThreadMDRange
     {
-      Kokkos::TeamThreadMDRange md_range(team_handle, 0, 0, 0, 0, 0, 0, 0, 0);
-      static_assert(
-          std::is_same_v<Kokkos::TeamThreadMDRange<Kokkos::Rank<8>, TeamHandle>,
-                         decltype(md_range)>);
+      // Kokkos::Array constructor, short promoted to int
+      Kokkos::Array<short, 8> lower{0, 0, 0, 0, 0, 0, 0, 0};
+      Kokkos::Array<short, 8> upper{0, 0, 0, 0, 0, 0, 0, 0};
+      Kokkos::TeamThreadMDRange md_range(team_handle, lower, upper);
+      static_assert(std::is_same_v<
+                    Kokkos::TeamThreadMDRange<Kokkos::Rank<8>, TeamHandle, int>,
+                    decltype(md_range)>);
     }
   }
 
@@ -108,6 +129,14 @@ struct TestTeamVectorMDRangeCTAD {
       static_assert(
           std::is_same_v<Kokkos::TeamVectorMDRange<Kokkos::Rank<2>, TeamHandle>,
                          decltype(md_range)>);
+    }
+
+    {
+      // short is promoted to int
+      Kokkos::TeamVectorMDRange md_range(team_handle, (short)0, (short)0);
+      static_assert(std::is_same_v<
+                    Kokkos::TeamVectorMDRange<Kokkos::Rank<2>, TeamHandle, int>,
+                    decltype(md_range)>);
     }
 
     // Rank 3 TeamVectorMDRange
@@ -143,6 +172,16 @@ struct TestTeamVectorMDRangeCTAD {
               decltype(md_range)>);
     }
 
+    {
+      // C-style array constructor, short is promoted to int
+      short lower[5] = {0, 0, 0, 0, 0};
+      short upper[5] = {0, 0, 0, 0, 0};
+      Kokkos::TeamVectorMDRange md_range(team_handle, lower, upper);
+      static_assert(std::is_same_v<
+                    Kokkos::TeamVectorMDRange<Kokkos::Rank<5>, TeamHandle, int>,
+                    decltype(md_range)>);
+    }
+
     // Rank 6 TeamVectorMDRange
     {
       // C-style array constructor, mixed sign -> int
@@ -168,10 +207,13 @@ struct TestTeamVectorMDRangeCTAD {
 
     // Rank 8 TeamVectorMDRange
     {
-      Kokkos::TeamVectorMDRange md_range(team_handle, 0, 0, 0, 0, 0, 0, 0, 0);
-      static_assert(
-          std::is_same_v<Kokkos::TeamVectorMDRange<Kokkos::Rank<8>, TeamHandle>,
-                         decltype(md_range)>);
+      // Kokkos::Array constructor, short promoted to int
+      Kokkos::Array<short, 8> lower{0, 0, 0, 0, 0, 0, 0, 0};
+      Kokkos::Array<short, 8> upper{0, 0, 0, 0, 0, 0, 0, 0};
+      Kokkos::TeamVectorMDRange md_range(team_handle, lower, upper);
+      static_assert(std::is_same_v<
+                    Kokkos::TeamVectorMDRange<Kokkos::Rank<8>, TeamHandle, int>,
+                    decltype(md_range)>);
     }
   }
 
@@ -192,6 +234,15 @@ struct TestThreadVectorMDRangeCTAD {
       static_assert(std::is_same_v<
                     Kokkos::ThreadVectorMDRange<Kokkos::Rank<2>, TeamHandle>,
                     decltype(md_range)>);
+    }
+
+    {
+      // short is promoted to int
+      Kokkos::ThreadVectorMDRange md_range(team_handle, (short)0, (short)0);
+      static_assert(
+          std::is_same_v<
+              Kokkos::ThreadVectorMDRange<Kokkos::Rank<2>, TeamHandle, int>,
+              decltype(md_range)>);
     }
 
     // Rank 3 ThreadVectorMDRange
@@ -228,6 +279,17 @@ struct TestThreadVectorMDRangeCTAD {
                          decltype(md_range)>);
     }
 
+    {
+      // C-style array constructor, short is promoted to int
+      short lower[5] = {0, 0, 0, 0, 0};
+      short upper[5] = {0, 0, 0, 0, 0};
+      Kokkos::ThreadVectorMDRange md_range(team_handle, lower, upper);
+      static_assert(
+          std::is_same_v<
+              Kokkos::ThreadVectorMDRange<Kokkos::Rank<5>, TeamHandle, int>,
+              decltype(md_range)>);
+    }
+
     // Rank 6 ThreadVectorMDRange
     {
       // C-style array constructor, mixed sign -> int
@@ -254,10 +316,14 @@ struct TestThreadVectorMDRangeCTAD {
 
     // Rank 8 ThreadVectorMDRange
     {
-      Kokkos::ThreadVectorMDRange md_range(team_handle, 0, 0, 0, 0, 0, 0, 0, 0);
-      static_assert(std::is_same_v<
-                    Kokkos::ThreadVectorMDRange<Kokkos::Rank<8>, TeamHandle>,
-                    decltype(md_range)>);
+      // Kokkos::Array constructor, short promoted to int
+      Kokkos::Array<short, 8> lower{0, 0, 0, 0, 0, 0, 0, 0};
+      Kokkos::Array<short, 8> upper{0, 0, 0, 0, 0, 0, 0, 0};
+      Kokkos::ThreadVectorMDRange md_range(team_handle, lower, upper);
+      static_assert(
+          std::is_same_v<
+              Kokkos::ThreadVectorMDRange<Kokkos::Rank<8>, TeamHandle, int>,
+              decltype(md_range)>);
     }
   }
 
